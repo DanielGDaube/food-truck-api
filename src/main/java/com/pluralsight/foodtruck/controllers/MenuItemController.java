@@ -5,6 +5,7 @@ import com.pluralsight.foodtruck.models.Truck;
 import com.pluralsight.foodtruck.service.MenuItemService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -45,8 +46,12 @@ public class MenuItemController {
     @PostMapping
     public ResponseEntity<MenuItem> create(@RequestBody MenuItem menuItem) {
         // insert the menu item and return it, with its new id, with status 201 Created
-        MenuItem saved = menuItemService.create(menuItem);
-        return ResponseEntity.ok(saved);
+        try {
+            MenuItem saved = menuItemService.create(menuItem);
+            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        }catch (IllegalArgumentException e){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
     }
 
     // PUT /menu-items/3
@@ -63,6 +68,7 @@ public class MenuItemController {
 
     // DELETE /menu-items/3
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable int id) {
         // delete the menu item and answer 204 No Content
         // an unknown id answers 404 Not Found
