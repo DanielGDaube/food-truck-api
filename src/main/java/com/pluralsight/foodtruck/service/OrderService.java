@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 // The work on orders: reading them with their lines, and placing a new one.
 @Service
@@ -29,13 +30,15 @@ public class OrderService {
     }
 
     // Every order, each with its lines
-    public List<Order> getAll() {
+    public List<Order> getAll(Integer userId) {
         List<Order> orders = orderRepository.findAll();
 
         for (Order order : orders) {
             order.setLines(orderLineRepository.findByOrderId(order.getOrderId()));
         }
-        return orders;
+        return orders.stream()
+                .filter(order -> order.getUserId() == userId)
+                .collect(Collectors.toList());
     }
 
     // Saves the order row, then one row per line.
