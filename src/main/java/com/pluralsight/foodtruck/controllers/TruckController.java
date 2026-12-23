@@ -5,6 +5,7 @@ import com.pluralsight.foodtruck.models.Truck;
 import com.pluralsight.foodtruck.service.TruckService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,17 +34,26 @@ public class TruckController {
 
     // GET /trucks
     @GetMapping
-    public List<Truck> getAll() {
-        return truckService.getAll();
+    public List<Truck> getAll(@RequestParam(required = false) String name,
+                              @RequestParam(required = false) String city,
+                              @RequestParam(required = false) String foodType) {
+
+        return truckService.getAll(name, city, foodType);
     }
 
     // GET /trucks/2
     @GetMapping("/{id}")
     public Truck getById(@PathVariable int id) {
+        if (id < 1){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request with id " + id);
+        }
+
         Truck truck = truckService.getById(id);
+
         if (truck == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No truck with id " + id);
         }
+
         return truck;
     }
 
@@ -59,9 +69,23 @@ public class TruckController {
 
     // POST /trucks
     @PostMapping
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<Truck> create(@RequestBody Truck truck) {
-        Truck saved = truckService.create(truck);
-        return ResponseEntity.ok(saved);
+        try {
+            Truck saved = truckService.create(truck);
+
+            if (saved == null){
+                throw new ResponseStatusException(HttpStatus.CONFLICT, truck.getName() + " already present in database");
+            }
+            if (saved.getName().isBlank()){
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A name is required");
+            }
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+
+        }catch (IllegalArgumentException e){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
     }
 
     // PUT /trucks/2

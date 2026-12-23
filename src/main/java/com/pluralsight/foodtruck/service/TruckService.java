@@ -22,8 +22,14 @@ public class TruckService {
         this.menuItemRepository = menuItemRepository;
     }
 
-    public List<Truck> getAll() {
-        return truckRepository.findAll();
+    public List<Truck> getAll(String name, String city, String food_type) {
+        List<Truck> trucks = truckRepository.findAll();
+
+        return trucks.stream()
+                .filter(truck -> name == null || truck.getName().equalsIgnoreCase(name))
+                .filter(truck -> city == null || truck.getCity().equalsIgnoreCase(city))
+                .filter(truck -> food_type == null || truck.getFoodType().equalsIgnoreCase(food_type))
+                .collect(Collectors.toList());
     }
 
     public Truck getById(int id) {
@@ -35,14 +41,18 @@ public class TruckService {
         List<MenuItem> items = menuItemRepository.findByTruckId(truckId);
 
         return items.stream()
-                .filter(item -> maxPrice == null || item.getPrice().compareTo(maxPrice) >= 0)
+                .filter(item -> maxPrice == null || item.getPrice().compareTo(maxPrice) <= 0)
                 .collect(Collectors.toList());
     }
 
     public Truck create(Truck truck) {
         // id 0 means "new": save inserts a row and MySQL gives the id
-        truck.setTruckId(0);
-        return truckRepository.save(truck);
+        if (truckRepository.existsByNameAndCity(truck.getName(), truck.getCity())) {
+            return null;
+        } else {
+            truck.setTruckId(0);
+            return truckRepository.save(truck);
+        }
     }
 
     // Returns null when there is no truck with this id
@@ -55,7 +65,7 @@ public class TruckService {
         // PUT replaces the truck: copy every field from the request
         existing.setName(truck.getName());
         existing.setCity(truck.getCity());
-        existing.setFoodType(existing.getFoodType());
+        existing.setFoodType(truck.getFoodType());
         existing.setDescription(truck.getDescription());
         return truckRepository.save(existing);
     }
