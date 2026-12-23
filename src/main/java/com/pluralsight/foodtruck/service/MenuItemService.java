@@ -40,7 +40,7 @@ public class MenuItemService {
             return null;
         }
 
-        // PUT replaces the truck: copy every field from the request
+        // PUT replaces the menu item: copy every field from the request
         existing.setTruckId(menuItem.getTruckId());
         existing.setName(menuItem.getName());
         existing.setPrice(menuItem.getPrice());
